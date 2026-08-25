@@ -1,0 +1,60 @@
+=== CHAPTER 3: METHODOLOGY ===
+
+Game Concept
+Project Description
+SmartSpark is an animated mobile platform that helps Grade 6 students learn and remember vocabulary with support from their English and Reading teachers. It has two parts: first, a student app with a 2D animated game that includes Memory Match and Word Scramble, plus XP, levels, and badges to keep students motivated. Then the second is a teacher dashboard that shows class performance in real time, sends alerts when students struggle, keeps student history, and highlights words students repeatedly miss so teachers can give targeted help. The student app runs on Android phones or tablets, while the teacher dashboard is web-based.
+
+Development
+Game mechanics are developed using the Agile Model and the Waterfall Model. Dashboard and backend are developed using sequential phases. Firebase is used as a cloud backend for authentication, real-time database, and analytics.
+
+Key Features
+The "SmartSpark: A Teacher-Assisted Gamified Learning Platform for Improving the Memory and Vocabulary Skills of Grade 6 Students" platform includes the following key features, organized by user role.
+
+Student-Facing Features
+Two Game Modes:
+- Memory Match: A card matching game where students match vocabulary words with their definitions.
+- Word Scramble: A game of unscrambling words where students shift mixed-up letters to identify the right vocabulary word.
+
+Difficulty Progression Based on Grade 6 English Curriculum:
+- Quarter 1 – Basic Vocabulary, understanding the meaning
+- Quarter 2 – Context Clues and Synonyms
+- Quarter 3 – Antonyms and Multiple Meanings
+- Quarter 4 – Academic and Domain-Specific Words
+
+Gamification Elements:
+- XP (Experience Points) earned through correct answers
+- Level progression system
+- Badges for achievements (e.g., "Perfect Score", "Speed Master")
+- Leaderboard showing top performers
+- Digital awards after completing each level
+
+Teacher Dashboard Features:
+- Real-time class performance monitoring
+- Individual student progress tracking
+- Alerts for struggling students
+- Word difficulty analysis (identifying frequently missed words)
+- Student history and performance reports
+
+Development Model
+The researchers followed the Agile Model to develop the project. Agile lets them plan learning goals clearly while making repeated improvements to the game mechanics.
+
+Requirements Phase
+The researchers worked with Grade 6 students and their teachers to identify and analyze needs. This ensured SmartSpark's goals matched the curriculum, addressed cognitive skill gaps, and could be used practically in the classroom.
+
+Functional Requirements:
+FR- 1.1.1 User Management: The system must provide secure login/logout functionality for both students and teachers and must store and update student scores and achievements in a database.
+FR- 1.1.2 Progress Tracking: The game would allow tracking the player's progress, level, and badges accomplishments.
+FR- 1.1.3 Reward System: The system must automatically calculate and award XP and badges upon game completion.
+
+Non-functional Requirements:
+NFR- 1.2.1 System Responsiveness: The application must respond to user's actions. Real-time data (game animation and transition) display on the system must refresh at least every 5 seconds.
+
+Budget Cost Management Plan:
+- Laptop/Development Device: 30,000 PHP
+- Internet Connection: 3,000 PHP
+- Electricity: 3,000 PHP
+- Transportation: 4,000 PHP
+- Total Estimated Cost: 40,000 PHP
+
+Design Phase
+Game Design includes game foundation, mechanics, and user interface design for both student and teacher interfaces.

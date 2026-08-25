@@ -1,0 +1,11 @@
+=== OBJECTIVES OF THE STUDY ===
+
+The study seeks to design, develop, and evaluate a teacher-supported, mobile game-based learning platform to improve the memory and vocabulary skills of Grade 6 students.
+
+In particular, it seeks to:
+
+1. Design a teacher-assisted system including a main dashboard to monitor the performance and progress of students.
+2. Develop instructional games (Memory Match and Word Scramble) using the Grade 6 English content.
+3. Add game features such as XP, Levels, Badges, and a Leaderboard.
+4. Give students a digital award after completing each level to recognize their effort and increase their sense of accomplishment.
+5. Evaluate the platform's effectiveness with pre-test and post-test measures of memory retention and vocabulary enhancement.
