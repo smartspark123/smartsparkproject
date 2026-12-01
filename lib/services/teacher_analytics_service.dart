@@ -52,19 +52,13 @@ class TeacherAnalyticsService {
   }
 
   void _recalculateClassMetrics(ClassAnalytics analytics) {
-    if (analytics.students.isEmpty) return;
-
-    final totalAccuracy = analytics.students.fold<double>(
-      0.0,
-      (sum, student) => sum + student.accuracy,
-    );
-    analytics.classAverageAccuracy = totalAccuracy / analytics.students.length;
-
-    analytics.totalGamesPlayed = analytics.students.fold<int>(
-      0,
-      (sum, student) => sum + student.gamesPlayed,
-    );
-
+    // Always reset so removing/emptying students doesn't leave stale numbers.
+    analytics.classAverageAccuracy = analytics.students.isEmpty
+        ? 0.0
+        : analytics.students.fold<double>(0.0, (s, x) => s + x.accuracy) /
+            analytics.students.length;
+    analytics.totalGamesPlayed =
+        analytics.students.fold<int>(0, (s, x) => s + x.gamesPlayed);
     analytics.lastUpdated = DateTime.now();
   }
 
@@ -305,5 +299,11 @@ class TeacherAnalyticsService {
         getOrCreateClassAnalytics('class1', 'Grade 6 English');
     classAnalytics.students = students;
     _recalculateClassMetrics(classAnalytics);
+
+    // Rebuild alerts from real data only (drop any previously generated ones).
+    _alerts.clear();
+    for (final s in students) {
+      _checkForAlerts(s);
+    }
   }
 }

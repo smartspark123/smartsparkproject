@@ -29,7 +29,6 @@ class _TeacherDashboardScreenState extends State<TeacherDashboardScreen> {
   // Selected Tab index: 0 = Dashboard, 1 = Prepare / Progress, 2 = Teach / Word Analytics, 3 = Assess / Export Report
   int _selectedTab = 0;
   StudentPerformance? _selectedStudent;
-  String _selectedClass = 'Class A';
   String _selectedStrandFilter = 'All Strands';
 
   // Light / Dark mode toggle
@@ -347,16 +346,7 @@ class _TeacherDashboardScreenState extends State<TeacherDashboardScreen> {
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(color: const Color(0xFFFF4757).withValues(alpha: 0.3)),
                 ),
-                child: const Row(
-                  children: [
-                    Icon(Icons.favorite, color: Color(0xFFFF4757), size: 16),
-                    SizedBox(width: 4),
-                    Text(
-                      '100',
-                      style: TextStyle(color: Color(0xFFFF4757), fontWeight: FontWeight.bold, fontSize: 12),
-                    ),
-                  ],
-                ),
+                child: const Icon(Icons.favorite, color: Color(0xFFFF4757), size: 16),
               ),
               const SizedBox(width: 12),
 
@@ -606,7 +596,7 @@ class _TeacherDashboardScreenState extends State<TeacherDashboardScreen> {
             ),
             const SizedBox(width: 24),
 
-            // Class Dropdown Selector Pill
+            // Real student count pill (no hardcoded class/avatar data)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               decoration: BoxDecoration(
@@ -616,32 +606,11 @@ class _TeacherDashboardScreenState extends State<TeacherDashboardScreen> {
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.lightbulb_outline_rounded, color: Colors.amber, size: 18),
+                  Icon(Icons.groups_outlined, color: _accentCyan, size: 18),
                   const SizedBox(width: 6),
-                  DropdownButtonHideUnderline(
-                    child: DropdownButton<String>(
-                      value: _selectedClass,
-                      dropdownColor: _surfaceColor,
-                      icon: Icon(Icons.keyboard_arrow_down, color: _subtitleColor, size: 18),
-                      style: TextStyle(color: _textColor, fontWeight: FontWeight.bold, fontSize: 14),
-                      onChanged: (val) {
-                        if (val != null) setState(() => _selectedClass = val);
-                      },
-                      items: ['Class A', 'Class B', 'Class C'].map((c) {
-                        return DropdownMenuItem(value: c, child: Text(c));
-                      }).toList(),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  // Avatar stack (+8)
-                  Row(
-                    children: [
-                      _buildMiniAvatar(Colors.pinkAccent, 'S'),
-                      Transform.translate(offset: const Offset(-6, 0), child: _buildMiniAvatar(Colors.lightBlueAccent, 'D')),
-                      Transform.translate(offset: const Offset(-12, 0), child: _buildMiniAvatar(Colors.orangeAccent, 'A')),
-                      Transform.translate(offset: const Offset(-18, 0), child: _buildMiniAvatar(Colors.purpleAccent, 'R')),
-                      Text('+8', style: TextStyle(color: _subtitleColor, fontSize: 12, fontWeight: FontWeight.bold)),
-                    ],
+                  Text(
+                    '${_classAnalytics?.students.length ?? 0} students',
+                    style: TextStyle(color: _textColor, fontWeight: FontWeight.bold, fontSize: 14),
                   ),
                 ],
               ),
@@ -687,24 +656,18 @@ class _TeacherDashboardScreenState extends State<TeacherDashboardScreen> {
     );
   }
 
-  Widget _buildMiniAvatar(Color color, String letter) {
-    return CircleAvatar(
-      radius: 11,
-      backgroundColor: color,
-      child: Text(
-        letter,
-        style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
-      ),
-    );
-  }
+  // `_buildMiniAvatar` removed (fake hardcoded initials).
 
   // TOP METRIC CARDS SECTION
   Widget _buildTopMetricCardsSection() {
-    final overallAccuracy = ((_classAnalytics?.classAverageAccuracy ?? 0.68) * 100).toStringAsFixed(0);
-    final totalStudents = _classAnalytics?.students.length ?? 20;
-    final masteredCount = _classAnalytics?.students.where((s) => s.accuracy >= 0.8).length ?? 5;
-    final workingCount = _classAnalytics?.students.where((s) => s.accuracy >= 0.6 && s.accuracy < 0.8).length ?? 10;
-    final attentionCount = _classAnalytics?.students.where((s) => s.accuracy < 0.6).length ?? 5;
+    // Real numbers only; zero (not fake placeholders) when there's no data.
+    final overallAccuracy = ((_classAnalytics?.classAverageAccuracy ?? 0.0) * 100).toStringAsFixed(0);
+    final totalStudents = _classAnalytics?.students.length ?? 0;
+    final masteredCount = _classAnalytics?.students.where((s) => s.accuracy >= 0.8).length ?? 0;
+    final workingCount = _classAnalytics?.students.where((s) => s.accuracy >= 0.6 && s.accuracy < 0.8).length ?? 0;
+    final attentionCount = _classAnalytics?.students.where((s) => s.accuracy < 0.6).length ?? 0;
+    String pctOfClass(int count) =>
+        totalStudents == 0 ? '0% of class' : '${((count / totalStudents) * 100).toStringAsFixed(0)}% of class';
 
     return IntrinsicHeight(
       child: Row(
@@ -760,7 +723,7 @@ class _TeacherDashboardScreenState extends State<TeacherDashboardScreen> {
                         ),
                         const SizedBox(height: 12),
                         Text(
-                          'Grade average 71%',
+                          'Based on completed games',
                           style: TextStyle(color: _subtitleColor, fontSize: 12),
                         ),
                       ],
@@ -780,7 +743,7 @@ class _TeacherDashboardScreenState extends State<TeacherDashboardScreen> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Text(
-                          'Work Assigned',
+                          'Students',
                           style: TextStyle(color: _textColor, fontWeight: FontWeight.w600, fontSize: 14),
                         ),
                         const SizedBox(height: 12),
@@ -788,7 +751,7 @@ class _TeacherDashboardScreenState extends State<TeacherDashboardScreen> {
                           crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
                             Text(
-                              '36',
+                              '$totalStudents',
                               style: TextStyle(
                                 fontSize: 42,
                                 fontWeight: FontWeight.w900,
@@ -802,7 +765,7 @@ class _TeacherDashboardScreenState extends State<TeacherDashboardScreen> {
                         ),
                         const SizedBox(height: 12),
                         Text(
-                          'Grade average 38%',
+                          totalStudents == 1 ? 'student' : 'students',
                           style: TextStyle(color: _subtitleColor, fontSize: 12),
                         ),
                       ],
@@ -824,10 +787,8 @@ class _TeacherDashboardScreenState extends State<TeacherDashboardScreen> {
                 Expanded(
                   child: _buildCategoryMetricCard(
                     count: masteredCount,
-                    percentageText: '${((masteredCount / totalStudents) * 100).toStringAsFixed(0)}% of class',
-                    gradeAvgText: 'grade avg 82%',
+                    percentageText: pctOfClass(masteredCount),
                     bgColor: const Color(0xFF70E000), // Lime Green
-                    avatarLetter: 'S',
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -836,10 +797,8 @@ class _TeacherDashboardScreenState extends State<TeacherDashboardScreen> {
                 Expanded(
                   child: _buildCategoryMetricCard(
                     count: workingCount,
-                    percentageText: '${((workingCount / totalStudents) * 100).toStringAsFixed(0)}% of class',
-                    gradeAvgText: 'grade avg 50%',
+                    percentageText: pctOfClass(workingCount),
                     bgColor: const Color(0xFFFFB703), // Gold Yellow
-                    avatarLetter: 'D',
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -848,10 +807,8 @@ class _TeacherDashboardScreenState extends State<TeacherDashboardScreen> {
                 Expanded(
                   child: _buildCategoryMetricCard(
                     count: attentionCount,
-                    percentageText: '${((attentionCount / totalStudents) * 100).toStringAsFixed(0)}% of class',
-                    gradeAvgText: 'grade avg 15%',
+                    percentageText: pctOfClass(attentionCount),
                     bgColor: const Color(0xFFFF4757), // Coral Red
-                    avatarLetter: 'C',
                   ),
                 ),
               ],
@@ -931,9 +888,7 @@ class _TeacherDashboardScreenState extends State<TeacherDashboardScreen> {
   Widget _buildCategoryMetricCard({
     required int count,
     required String percentageText,
-    required String gradeAvgText,
     required Color bgColor,
-    required String avatarLetter,
   }) {
     return Container(
       padding: const EdgeInsets.all(16),
@@ -965,13 +920,14 @@ class _TeacherDashboardScreenState extends State<TeacherDashboardScreen> {
                   color: Colors.black87,
                 ),
               ),
-              CircleAvatar(
-                radius: 14,
-                backgroundColor: Colors.white.withValues(alpha: 0.3),
-                child: Text(
-                  avatarLetter,
-                  style: const TextStyle(color: Colors.black87, fontWeight: FontWeight.bold, fontSize: 12),
+              Container(
+                width: 28,
+                height: 28,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.3),
+                  shape: BoxShape.circle,
                 ),
+                child: const Icon(Icons.people_alt, color: Colors.black87, size: 15),
               ),
             ],
           ),
@@ -983,14 +939,6 @@ class _TeacherDashboardScreenState extends State<TeacherDashboardScreen> {
               color: Colors.black87,
               fontWeight: FontWeight.bold,
               fontSize: 12,
-            ),
-          ),
-          Text(
-            gradeAvgText,
-            style: TextStyle(
-              color: Colors.black.withValues(alpha: 0.6),
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
             ),
           ),
         ],
@@ -1092,57 +1040,50 @@ class _TeacherDashboardScreenState extends State<TeacherDashboardScreen> {
           const SizedBox(height: 8),
 
           // Student Rows
-          ListView.separated(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: students.isEmpty ? 3 : students.length,
-            separatorBuilder: (context, index) => const SizedBox(height: 12),
-            itemBuilder: (context, index) {
-              if (students.isEmpty) {
-                // Fallback mock representation matching screenshot names
-                final mockData = [
-                  {'name': 'Sabine Klein', 'completed': '33 / 36', 'score': 23, 'attention': 45, 'working': 8, 'mastered': 7, 'color': const Color(0xFFFF4757)},
-                  {'name': 'Dante Podenzana', 'completed': '31 / 36', 'score': 53, 'attention': 6, 'working': 35, 'mastered': 19, 'color': const Color(0xFFFFB703)},
-                  {'name': 'Susan Chan', 'completed': '27 / 36', 'score': 82, 'attention': 1, 'working': 14, 'mastered': 45, 'color': const Color(0xFF70E000)},
-                ];
-                final item = mockData[index % mockData.length];
+          if (students.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              child: Text(
+                'No students yet. Tap ADD STUDENT to create accounts.',
+                style: TextStyle(color: _subtitleColor, fontSize: 13),
+              ),
+            )
+          else
+            ListView.separated(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: students.length,
+              separatorBuilder: (context, index) => const SizedBox(height: 12),
+              itemBuilder: (context, index) {
+                final student = students[index];
+                final scorePct = (student.accuracy * 100).toInt();
+                final Color scoreColor = scorePct >= 80
+                    ? const Color(0xFF70E000)
+                    : scorePct >= 50
+                        ? const Color(0xFFFFB703)
+                        : const Color(0xFFFF4757);
+
+                // Real counts only; new students have no recorded progress.
+                final needingAttentionCount = student.strugglingWords.length;
+                final workingTowardsCount = student.quarterProgress
+                    .where((q) => q.completionRate < 1.0)
+                    .length;
+                final masteredCount = student.quarterProgress
+                    .where((q) => q.completionRate >= 1.0)
+                    .length;
+
                 return _buildStudentRowContainer(
-                  name: item['name'] as String,
-                  completed: item['completed'] as String,
-                  scorePct: item['score'] as int,
-                  needingAttentionCount: item['attention'] as int,
-                  workingTowardsCount: item['working'] as int,
-                  masteredCount: item['mastered'] as int,
-                  scoreColor: item['color'] as Color,
-                  onTap: () {},
+                  name: student.studentName,
+                  completed: '${(student.currentQuarterCompletion * 36).toInt()} / 36',
+                  scorePct: scorePct,
+                  needingAttentionCount: needingAttentionCount,
+                  workingTowardsCount: workingTowardsCount,
+                  masteredCount: masteredCount,
+                  scoreColor: scoreColor,
+                  onTap: () => _showStudentDetails(context, student),
                 );
-              }
-
-              final student = students[index];
-              final scorePct = (student.accuracy * 100).toInt();
-              final Color scoreColor = scorePct >= 80
-                  ? const Color(0xFF70E000)
-                  : scorePct >= 50
-                      ? const Color(0xFFFFB703)
-                      : const Color(0xFFFF4757);
-
-              // Calculate mock counts for student metrics
-              final needingAttentionCount = student.strugglingWords.length * 3 + (scorePct < 60 ? 5 : 1);
-              final workingTowardsCount = (student.gamesPlayed * 2) % 30 + 5;
-              final masteredCount = (student.gamesWon * 3) % 40 + 7;
-
-              return _buildStudentRowContainer(
-                name: student.studentName,
-                completed: '${(student.currentQuarterCompletion * 36).toInt()} / 36',
-                scorePct: scorePct,
-                needingAttentionCount: needingAttentionCount,
-                workingTowardsCount: workingTowardsCount,
-                masteredCount: masteredCount,
-                scoreColor: scoreColor,
-                onTap: () => _showStudentDetails(context, student),
-              );
-            },
-          ),
+              },
+            ),
         ],
       ),
     );
@@ -1368,3 +1309,4 @@ class _TeacherDashboardScreenState extends State<TeacherDashboardScreen> {
     );
   }
 }
+

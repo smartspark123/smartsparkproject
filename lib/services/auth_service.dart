@@ -238,8 +238,7 @@ class AuthService {
     required String fullName,
     required String email,
     required String password,
-    String schoolName = 'East Bunawan Central Elementary',
-    String section = 'Grade 6',
+    String schoolName = '',
   }) async {
     try {
       final response = await _client.auth.signUp(
@@ -256,7 +255,7 @@ class AuthService {
         'email': email.trim(),
         'full_name': fullName.trim(),
         'school_name': schoolName,
-        'section': section,
+        // section not hardcoded; DB default applies when omitted.
       });
 
       final user = AppUser(
@@ -307,7 +306,6 @@ class AuthService {
     String? email,
     required String password,
     String? teacherId,
-    String section = 'Grade 6',
   }) async {
     final normalizedLrn = lrn?.trim();
     final normalizedEmail = email?.trim().toLowerCase();
@@ -369,10 +367,8 @@ class AuthService {
             : normalizedEmail,
         'full_name': fullName.trim(),
         'password': password,
-        'grade_level': 'Grade 6',
-        'section': section,
-        'total_xp': 0,
-        'current_rank': 'Scholar',
+        // grade_level / section / total_xp / current_rank intentionally not
+        // hardcoded here; database defaults apply.
       });
       return null;
     } catch (e) {

@@ -24,7 +24,9 @@ class _RegisterTeacherScreenState extends State<RegisterTeacherScreen> {
   bool _obscurePassword = true;
   String? _error;
 
-  static const _schoolDefault = 'East Bunawan Central Elementary';
+  // No hardcoded school name; left blank for the teacher to fill in.
+  // (Service + schema fall back to a default only if left empty.)
+  static const _schoolDefault = '';
 
   @override
   void initState() {
