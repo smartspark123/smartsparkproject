@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
 import '../services/teacher_analytics_service.dart';
 import '../models/teacher_analytics.dart';
+import '../models/vocabulary.dart';
 import '../theme/dashboard_theme.dart';
 import 'student_progress_screen.dart';
 import 'word_analytics_screen.dart';
@@ -82,9 +83,38 @@ class _TeacherDashboardScreenState extends State<TeacherDashboardScreen> {
   Future<void> _loadCreatedStudents() async {
     try {
       final students = await _authService.fetchStudents();
-      if (mounted) setState(() => _createdStudents = students);
+      // Feed the real backend students into the analytics "Student Progress"
+      // view. New students start at zero XP / accuracy (no hardcoded data).
+      final performances = students.map((row) {
+        final lrn = (row['lrn'] as String?)?.trim();
+        final email = (row['email'] as String?)?.trim();
+        return StudentPerformance(
+          studentId: row['id'] as String,
+          lrn: (lrn != null && lrn.isNotEmpty)
+              ? lrn
+              : (email ?? (row['id'] as String)),
+          studentName: row['full_name'] as String? ?? 'Student',
+          totalXP: (row['total_xp'] as int?) ?? 0,
+          level: (((row['total_xp'] as int?) ?? 0) ~/ 500) + 1,
+          accuracy: 0.0,
+          gamesPlayed: 0,
+          gamesWon: 0,
+          currentQuarter: Quarter.quarter1,
+          isActive: false,
+          quarterProgress: const [],
+          strugglingWords: const [],
+          lastActive: DateTime.now(),
+        );
+      }).toList();
+
+      if (!mounted) return;
+      _analyticsService.setStudentsFromBackend(performances);
+      setState(() {
+        _createdStudents = students;
+        _loadData();
+      });
     } catch (_) {
-      // Keep the mock analytics view if the backend is unreachable.
+      // Backend unreachable; keep whatever is already shown.
     }
   }
 

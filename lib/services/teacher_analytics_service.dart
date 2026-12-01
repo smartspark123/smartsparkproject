@@ -5,7 +5,6 @@ import '../models/vocabulary.dart';
 class TeacherAnalyticsService {
   static final Map<String, ClassAnalytics> _classAnalytics = {};
   static final List<PerformanceAlert> _alerts = [];
-  static int _tick = 0;
 
   ClassAnalytics? getClassAnalytics(String classId) {
     return _classAnalytics[classId];
@@ -26,24 +25,9 @@ class TeacherAnalyticsService {
     return _classAnalytics[classId]!;
   }
 
-  // Simulates real-time activity so the dashboard "updates every 2 seconds".
-  void tickLiveData() {
-    final classAnalytics = _classAnalytics['class1'];
-    if (classAnalytics == null) return;
-
-    _tick++;
-    final now = DateTime.now();
-    for (var i = 0; i < classAnalytics.students.length; i++) {
-      final student = classAnalytics.students[i];
-      // Deterministic-ish mock: activity cycles through students.
-      final active = ((_tick + i) % 4) == 0;
-      student.isActive = active;
-      if (active) {
-        student.lastActive = now;
-      }
-    }
-    classAnalytics.lastUpdated = now;
-  }
+  // Real-time mock activity removed: students come from the backend.
+  // Kept as a no-op for backward compatibility (still called on a timer).
+  void tickLiveData() {}
 
   void updateStudentPerformance(StudentPerformance performance) {
     // Find or create class analytics
@@ -299,212 +283,27 @@ class TeacherAnalyticsService {
   }
 
   // Initialize with mock data
+  //
+  // Replaced by [setStudentsFromBackend]: starts EMPTY (no hardcoded students)
+  // so the teacher dashboard shows only real Supabase `students`.
   static void initializeMockData() {
-    final classAnalytics = ClassAnalytics(
+    _classAnalytics['class1'] = ClassAnalytics(
       classId: 'class1',
       className: 'Grade 6 English',
-      students: [
-        StudentPerformance(
-          studentId: 'student1',
-          lrn: 'LRN-2023-0001',
-          studentName: 'Alice Johnson',
-          totalXP: 2500,
-          level: 5,
-          accuracy: 0.85,
-          gamesPlayed: 20,
-          gamesWon: 15,
-          currentQuarter: Quarter.quarter2,
-          isActive: true,
-          quarterProgress: [
-            QuarterProgress(
-              quarter: Quarter.quarter1,
-              wordsCompleted: 8,
-              totalWords: 8,
-              accuracy: 0.90,
-              lastPlayed: DateTime.now().subtract(const Duration(days: 2)),
-            ),
-            QuarterProgress(
-              quarter: Quarter.quarter2,
-              wordsCompleted: 6,
-              totalWords: 8,
-              accuracy: 0.80,
-              lastPlayed: DateTime.now().subtract(const Duration(minutes: 5)),
-            ),
-          ],
-          strugglingWords: ['Hypothesis', 'Innovation'],
-          gameSessions: [
-            GameSession(
-              sessionId: 's1',
-              gameType: GameType.wordScramble,
-              quarter: Quarter.quarter2,
-              score: 120,
-              correctAnswers: 5,
-              totalQuestions: 6,
-              playedAt: DateTime.now().subtract(const Duration(minutes: 5)),
-              wrongWords: ['Hypothesis'],
-            ),
-          ],
-          badgesEarned: ['Novice', 'Apprentice', 'Hot Streak', 'Quarter 1 Complete'],
-          interventions: [
-            Intervention(
-              interventionId: 'int_1',
-              notes: 'Reviewed Hypothesis and Innovation with flashcards',
-              date: DateTime.now().subtract(const Duration(days: 1)),
-            ),
-          ],
-          lastActive: DateTime.now().subtract(const Duration(minutes: 5)),
-        ),
-        StudentPerformance(
-          studentId: 'student2',
-          lrn: 'LRN-2023-0002',
-          studentName: 'Bob Smith',
-          totalXP: 1800,
-          level: 4,
-          accuracy: 0.65,
-          gamesPlayed: 15,
-          gamesWon: 10,
-          currentQuarter: Quarter.quarter1,
-          isActive: false,
-          quarterProgress: [
-            QuarterProgress(
-              quarter: Quarter.quarter1,
-              wordsCompleted: 8,
-              totalWords: 8,
-              accuracy: 0.70,
-              lastPlayed: DateTime.now().subtract(const Duration(days: 3)),
-            ),
-          ],
-          strugglingWords: ['Abundant', 'Capacity', 'Decline', 'Enhance'],
-          gameSessions: [
-            GameSession(
-              sessionId: 's1',
-              gameType: GameType.memoryMatch,
-              quarter: Quarter.quarter1,
-              score: 80,
-              correctAnswers: 4,
-              totalQuestions: 8,
-              playedAt: DateTime.now().subtract(const Duration(days: 3)),
-              wrongWords: ['Abundant', 'Capacity'],
-            ),
-            GameSession(
-              sessionId: 's2',
-              gameType: GameType.wordScramble,
-              quarter: Quarter.quarter1,
-              score: 60,
-              correctAnswers: 3,
-              totalQuestions: 6,
-              playedAt: DateTime.now().subtract(const Duration(days: 3)),
-              wrongWords: ['Decline', 'Enhance', 'Abundant'],
-            ),
-          ],
-          badgesEarned: ['Novice', 'Quarter 1 Complete'],
-          interventions: [],
-          lastActive: DateTime.now().subtract(const Duration(days: 3)),
-        ),
-        StudentPerformance(
-          studentId: 'student3',
-          lrn: 'LRN-2023-0003',
-          studentName: 'Carol Williams',
-          totalXP: 3200,
-          level: 6,
-          accuracy: 0.92,
-          gamesPlayed: 25,
-          gamesWon: 20,
-          currentQuarter: Quarter.quarter2,
-          isActive: true,
-          quarterProgress: [
-            QuarterProgress(
-              quarter: Quarter.quarter1,
-              wordsCompleted: 8,
-              totalWords: 8,
-              accuracy: 0.95,
-              lastPlayed: DateTime.now().subtract(const Duration(hours: 12)),
-            ),
-            QuarterProgress(
-              quarter: Quarter.quarter2,
-              wordsCompleted: 8,
-              totalWords: 8,
-              accuracy: 0.88,
-              lastPlayed: DateTime.now().subtract(const Duration(hours: 6)),
-            ),
-          ],
-          strugglingWords: [],
-          gameSessions: [
-            GameSession(
-              sessionId: 's1',
-              gameType: GameType.memoryMatch,
-              quarter: Quarter.quarter2,
-              score: 200,
-              correctAnswers: 8,
-              totalQuestions: 8,
-              playedAt: DateTime.now().subtract(const Duration(hours: 6)),
-            ),
-            GameSession(
-              sessionId: 's2',
-              gameType: GameType.wordScramble,
-              quarter: Quarter.quarter2,
-              score: 180,
-              correctAnswers: 6,
-              totalQuestions: 6,
-              playedAt: DateTime.now().subtract(const Duration(hours: 5)),
-            ),
-          ],
-          badgesEarned: ['Novice', 'Apprentice', 'Expert', 'Quarter 1 Complete', 'Quarter 2 Complete'],
-          interventions: [],
-          lastActive: DateTime.now().subtract(const Duration(hours: 6)),
-        ),
-      ],
-      difficultWords: [
-        WordDifficulty(
-          word: 'Hypothesis',
-          definition: 'A proposed explanation or prediction that can be tested',
-          totalAttempts: 15,
-          incorrectAttempts: 12,
-          difficultyScore: 0.8,
-          studentIds: ['student1', 'student2'],
-        ),
-        WordDifficulty(
-          word: 'Innovation',
-          definition: 'The action or process of introducing new ideas or methods',
-          totalAttempts: 12,
-          incorrectAttempts: 9,
-          difficultyScore: 0.75,
-          studentIds: ['student1', 'student2'],
-        ),
-        WordDifficulty(
-          word: 'Empirical',
-          definition: 'Based on observation or experience rather than theory',
-          totalAttempts: 8,
-          incorrectAttempts: 7,
-          difficultyScore: 0.875,
-          studentIds: ['student2'],
-        ),
-      ],
-      classAverageAccuracy: 0.81,
-      totalGamesPlayed: 60,
+      students: [],
+      difficultWords: [],
+      classAverageAccuracy: 0.0,
+      totalGamesPlayed: 0,
       lastUpdated: DateTime.now(),
     );
+    _alerts.clear();
+  }
 
-    _classAnalytics['class1'] = classAnalytics;
-
-    // Add some mock alerts
-    _alerts.addAll([
-      PerformanceAlert(
-        alertId: 'alert_1',
-        studentId: 'student2',
-        studentName: 'Bob Smith',
-        type: AlertType.strugglingWord,
-        message: 'Failed the same level 3 times (5 wrong answers)',
-        timestamp: DateTime.now().subtract(const Duration(hours: 2)),
-      ),
-      PerformanceAlert(
-        alertId: 'alert_2',
-        studentId: 'student2',
-        studentName: 'Bob Smith',
-        type: AlertType.inactivity,
-        message: 'Student has not been active for 3 days',
-        timestamp: DateTime.now().subtract(const Duration(hours: 3)),
-      ),
-    ]);
+  /// Replaces the class roster with students fetched from the backend.
+  void setStudentsFromBackend(List<StudentPerformance> students) {
+    final classAnalytics =
+        getOrCreateClassAnalytics('class1', 'Grade 6 English');
+    classAnalytics.students = students;
+    _recalculateClassMetrics(classAnalytics);
   }
 }
