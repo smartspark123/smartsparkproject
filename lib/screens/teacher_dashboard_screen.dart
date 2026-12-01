@@ -8,6 +8,7 @@ import '../theme/dashboard_theme.dart';
 import 'student_progress_screen.dart';
 import 'word_analytics_screen.dart';
 import 'export_report_screen.dart';
+import 'add_student_dialog.dart';
 
 class TeacherDashboardScreen extends StatefulWidget {
   const TeacherDashboardScreen({super.key});
@@ -18,8 +19,10 @@ class TeacherDashboardScreen extends StatefulWidget {
 
 class _TeacherDashboardScreenState extends State<TeacherDashboardScreen> {
   final TeacherAnalyticsService _analyticsService = TeacherAnalyticsService();
+  final AuthService _authService = AuthService();
   ClassAnalytics? _classAnalytics;
   List<PerformanceAlert> _alerts = [];
+  List<Map<String, dynamic>> _createdStudents = [];
   Timer? _liveTimer;
 
   // Selected Tab index: 0 = Dashboard, 1 = Prepare / Progress, 2 = Teach / Word Analytics, 3 = Assess / Export Report
@@ -55,6 +58,7 @@ class _TeacherDashboardScreenState extends State<TeacherDashboardScreen> {
     super.initState();
     TeacherAnalyticsService.initializeMockData();
     _loadData();
+    _loadCreatedStudents();
     // Real-time refresh every 2 seconds
     _liveTimer = Timer.periodic(const Duration(seconds: 2), (_) {
       _analyticsService.tickLiveData();
@@ -73,6 +77,108 @@ class _TeacherDashboardScreenState extends State<TeacherDashboardScreen> {
       _classAnalytics = _analyticsService.getClassAnalytics('class1');
       _alerts = _analyticsService.getUnresolvedAlerts();
     });
+  }
+
+  Future<void> _loadCreatedStudents() async {
+    try {
+      final students = await _authService.fetchStudents();
+      if (mounted) setState(() => _createdStudents = students);
+    } catch (_) {
+      // Keep the mock analytics view if the backend is unreachable.
+    }
+  }
+
+  Future<void> _showAddStudentDialog() async {
+    final created = await showDialog<bool>(
+      context: context,
+      builder: (context) => const AddStudentDialog(),
+    );
+    if (created == true && mounted) {
+      await _loadCreatedStudents();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Student account created successfully'),
+          backgroundColor: Colors.green,
+        ),
+      );
+    }
+  }
+
+  Widget _buildCreatedStudentsPanel() {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: _surfaceColor.withValues(alpha: 0.85),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: _cardBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.groups_outlined, color: _accentCyan, size: 20),
+              const SizedBox(width: 8),
+              Text(
+                'STUDENT ACCOUNTS (${_createdStudents.length})',
+                style: TextStyle(
+                  color: _textColor,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
+                ),
+              ),
+              const Spacer(),
+              ElevatedButton.icon(
+                onPressed: _showAddStudentDialog,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFFB5179E),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                icon: const Icon(Icons.person_add, size: 18),
+                label: const Text('ADD STUDENT'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (_createdStudents.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text(
+                'No students yet. Tap ADD STUDENT to create an LRN/Gmail account.',
+                style: TextStyle(color: _subtitleColor, fontSize: 12),
+              ),
+            )
+          else
+            ..._createdStudents.map((student) {
+              final lrn = student['lrn'] as String?;
+              final email = student['email'] as String?;
+              final identifiers = [
+                if (lrn != null && lrn.isNotEmpty) 'LRN: $lrn',
+                if (email != null && email.isNotEmpty) 'Gmail: $email',
+              ].join('  •  ');
+              return ListTile(
+                dense: true,
+                leading: CircleAvatar(
+                  backgroundColor: _accentCyan.withValues(alpha: 0.2),
+                  child: Icon(Icons.person, color: _accentCyan, size: 18),
+                ),
+                title: Text(
+                  student['full_name'] as String? ?? 'Student',
+                  style: TextStyle(color: _textColor, fontSize: 13),
+                ),
+                subtitle: Text(
+                  identifiers,
+                  style: TextStyle(color: _subtitleColor, fontSize: 11),
+                ),
+              );
+            }),
+        ],
+      ),
+    );
   }
 
   void _showStudentDetails(BuildContext context, StudentPerformance student) {
@@ -306,11 +412,9 @@ class _TeacherDashboardScreenState extends State<TeacherDashboardScreen> {
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                 onSelected: (value) async {
                   if (value == 'logout') {
-                    final authService = AuthService();
-                    await authService.logout();
-                    if (context.mounted) {
-                      Navigator.pushReplacementNamed(context, '/login');
-                    }
+                    await _authService.logout();
+                    if (!mounted) return;
+                    Navigator.pushReplacementNamed(context, '/login');
                   }
                 },
                 itemBuilder: (context) => [
@@ -320,7 +424,10 @@ class _TeacherDashboardScreenState extends State<TeacherDashboardScreen> {
                       children: [
                         Icon(Icons.person, color: _textColor, size: 20),
                         const SizedBox(width: 8),
-                        Text('Prof. Williams', style: TextStyle(color: _textColor)),
+                        Text(
+                          _authService.currentUser?.name ?? 'Teacher',
+                          style: TextStyle(color: _textColor),
+                        ),
                       ],
                     ),
                   ),
@@ -407,8 +514,15 @@ class _TeacherDashboardScreenState extends State<TeacherDashboardScreen> {
   Widget _buildTabContent() {
     switch (_selectedTab) {
       case 1:
-        return StudentProgressContent(
-          onStudentTap: (student) => _showStudentDetails(context, student),
+        return Column(
+          children: [
+            _buildCreatedStudentsPanel(),
+            Expanded(
+              child: StudentProgressContent(
+                onStudentTap: (student) => _showStudentDetails(context, student),
+              ),
+            ),
+          ],
         );
       case 2:
         return const WordAnalyticsContent();

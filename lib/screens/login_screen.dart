@@ -10,7 +10,7 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _emailController = TextEditingController();
+  final _identifierController = TextEditingController();
   final _passwordController = TextEditingController();
   final _authService = AuthService();
   bool _isLoading = false;
@@ -19,9 +19,31 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   void dispose() {
-    _emailController.dispose();
+    _identifierController.dispose();
     _passwordController.dispose();
     super.dispose();
+  }
+
+  bool get _isStudent => _selectedRole == UserRole.student;
+
+  String? _validateIdentifier(String? value) {
+    final text = value?.trim() ?? '';
+    if (text.isEmpty) {
+      return _isStudent
+          ? 'Please enter your LRN or Gmail'
+          : 'Please enter your email';
+    }
+    if (_isStudent) {
+      final isLrn = RegExp(r'^\d{12}$').hasMatch(text) ||
+          RegExp(r'^LRN-\d{4}-\d{4}$', caseSensitive: false).hasMatch(text);
+      final isEmail = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(text);
+      if (!isLrn && !isEmail) {
+        return 'Use your 12-digit LRN or Gmail address';
+      }
+    } else if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(text)) {
+      return 'Enter a valid email address';
+    }
+    return null;
   }
 
   Future<void> _handleLogin() async {
@@ -29,29 +51,25 @@ class _LoginScreenState extends State<LoginScreen> {
 
     setState(() => _isLoading = true);
 
-    final email = _emailController.text.trim();
+    final identifier = _identifierController.text.trim();
     final password = _passwordController.text;
 
-    User? user;
-    if (_selectedRole == UserRole.student) {
-      user = await _authService.studentLogin(email, password);
-    } else {
-      user = await _authService.teacherLogin(email, password);
-    }
+    final result = _isStudent
+        ? await _authService.studentLogin(identifier, password)
+        : await _authService.teacherLogin(identifier, password);
 
+    if (!mounted) return;
     setState(() => _isLoading = false);
 
-    if (user != null && mounted) {
-      // Navigate based on role and platform
-      if (_selectedRole == UserRole.student) {
-        Navigator.pushReplacementNamed(context, '/student-home');
-      } else {
-        Navigator.pushReplacementNamed(context, '/teacher-dashboard');
-      }
+    if (result.isSuccess) {
+      Navigator.pushReplacementNamed(
+        context,
+        _isStudent ? '/student-home' : '/teacher-dashboard',
+      );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Invalid email or password'),
+        SnackBar(
+          content: Text(result.error ?? 'Login failed'),
           backgroundColor: Colors.red,
         ),
       );
@@ -166,20 +184,32 @@ class _LoginScreenState extends State<LoginScreen> {
                             onSelectionChanged: (Set<UserRole> newSelection) {
                               setState(() {
                                 _selectedRole = newSelection.first;
+                                _identifierController.clear();
                               });
                             },
                           ),
                           const SizedBox(height: 20),
 
-                          // Email / Secret Keycode Field
+                          // LRN / Gmail (student) or Email (teacher)
                           TextFormField(
-                            controller: _emailController,
+                            controller: _identifierController,
                             style: const TextStyle(color: Colors.white),
-                            keyboardType: TextInputType.emailAddress,
+                            keyboardType: _isStudent
+                                ? TextInputType.text
+                                : TextInputType.emailAddress,
                             decoration: InputDecoration(
-                              labelText: 'EMAIL / KEYCODE',
+                              labelText: _isStudent
+                                  ? 'LRN OR GMAIL'
+                                  : 'EMAIL',
+                              hintText: _isStudent
+                                  ? '12-digit LRN or name@gmail.com'
+                                  : 'teacher@example.com',
+                              hintStyle: const TextStyle(color: Colors.white38),
                               labelStyle: const TextStyle(color: Colors.white70, fontSize: 13, letterSpacing: 1.2),
-                              prefixIcon: const Icon(Icons.vpn_key_outlined, color: Color(0xFFD800A6)),
+                              prefixIcon: Icon(
+                                _isStudent ? Icons.badge_outlined : Icons.email_outlined,
+                                color: const Color(0xFFD800A6),
+                              ),
                               filled: true,
                               fillColor: const Color(0xFF2E1650),
                               enabledBorder: OutlineInputBorder(
@@ -191,12 +221,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 borderSide: const BorderSide(color: Color(0xFFB5179E), width: 2),
                               ),
                             ),
-                            validator: (value) {
-                              if (value == null || value.isEmpty) {
-                                return 'Please enter your email';
-                              }
-                              return null;
-                            },
+                            validator: _validateIdentifier,
                           ),
                           const SizedBox(height: 16),
 
@@ -309,6 +334,20 @@ class _LoginScreenState extends State<LoginScreen> {
                               ),
                             ],
                           ),
+                          if (!_isStudent)
+                            TextButton(
+                              onPressed: () {
+                                Navigator.pushNamed(context, '/register-teacher');
+                              },
+                              child: const Text(
+                                'CREATE TEACHER ACCOUNT',
+                                style: TextStyle(
+                                  color: Color(0xFFB5179E),
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ),
                         ],
                       ),
                     ),
@@ -334,47 +373,6 @@ class _LoginScreenState extends State<LoginScreen> {
                             color: Colors.white,
                             fontWeight: FontWeight.bold,
                             fontSize: 13,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF151936).withOpacity(0.9),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFF38406E)),
-                    ),
-                    child: const Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          'MOCK ACCOUNTS',
-                          style: TextStyle(
-                            fontSize: 11,
-                            letterSpacing: 1.5,
-                            fontWeight: FontWeight.bold,
-                            color: Color(0xFFFFD700),
-                          ),
-                        ),
-                        SizedBox(height: 6),
-                        Text(
-                          'Student: student@example.com / student123',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Colors.white70,
-                          ),
-                        ),
-                        SizedBox(height: 4),
-                        Text(
-                          'Teacher: teacher@example.com / teacher123',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Colors.white70,
                           ),
                         ),
                       ],
