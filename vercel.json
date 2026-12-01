@@ -1,20 +1,20 @@
 {
   "version": 2,
-  "builds": [
-    {
-      "src": "web_deploy/**",
-      "use": "@vercel/static"
-    }
-  ],
-  "routes": [
-    {
-      "src": "/(.*)",
-      "dest": "/web_deploy/$1"
-    }
-  ],
+  "buildCommand": "bash vercel-build.sh",
+  "outputDirectory": "build/web",
+  "installCommand": "echo 'deps handled by vercel-build.sh'",
   "headers": [
     {
-      "source": "/(.*)",
+      "source": "/(main.dart.js|flutter_service_worker.js|index.html|version.json|manifest.json|flutter_bootstrap.js|asset-manifest.json)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/assets/(.*)",
       "headers": [
         {
           "key": "Cache-Control",
